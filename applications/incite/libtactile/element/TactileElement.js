@@ -32,6 +32,7 @@ const Signal = require("../../libincite/Signal.js");
  * @property {number} id - The unique id of this element
  * @property {number} depth - the depth of this element with the document tree
  * @property {number} documentId - The ID of the document this element is attached to.
+ * @property {boolean} draggable - If this element is draggable; should be set to true to enable dragging within a FloatingLayout, for example.
  * @property {string} currentAnimation - The key of the model animation to apply to this element's model. The default animation will be "idle"; this property can be set to `"none"` to set no animation. NOTE: Due to a limitation in the Overte scripting API it is not currently possible to clear an existing animation, only replace it with another valid animation file.
  * @property {Array<TactileElement>} elements - The list of child elements within this element
  * @property {number} mindWidth - the minimum width this element should be
@@ -60,12 +61,14 @@ class TactileElement {
     #animationHandler
     #cache
     #color
+    #draggable
     #elements
     #minWidth
     #minHeight
     #model
     #preferredWidth
     #preferredHeight
+    #tactileStore
     #valid
 
     constructor(options = {}) {
@@ -107,6 +110,8 @@ class TactileElement {
         this.#color = options.color ?? { red: 255, green: 255, blue: 255 }
         this.alpha = options.alpha ?? 1;
         this.unlit = options.unlit ?? false;
+        
+        this.#draggable = options.draggable ?? false;
 
         this.resetCache();
         this.parent = null;
@@ -115,6 +120,8 @@ class TactileElement {
 
         this.#valid = false; // Needs recalculating when false
         // Each renderer maintains it's own list of elements which need to be rerendered after updating
+        
+        this.#tactileStore = require("../TactileStore.js");
     }
 
     get elements() {
@@ -130,8 +137,11 @@ class TactileElement {
     }
 
     get document() {
-        const tactileStore = require("../TactileStore.js");
-        return tactileStore.documentManager.getDocument(this.documentId);
+        return this.#tactileStore.documentManager.getDocument(this.documentId);
+    }
+    
+    get draggable() {
+        return this.#draggable;
     }
 
     get absoluteZ() {

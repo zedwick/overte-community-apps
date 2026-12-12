@@ -13,6 +13,7 @@ class Pointer {
     #pos3D;
     #buttons;
     #modifierKeys;
+    #pointerId;
     
     constructor(data = {}) {
         this.#type = data.type; // Overte: pointerEvent.id, web PointerEvent: pointerType

@@ -6,6 +6,7 @@
 
 const Logger = require("../Logger.js");
 const TactileElement = require("./TactileElement.js");
+const DragHandler = require("../handler/DragHandler.js");
 const BaseRenderer = require("../renderer/BaseRenderer.js");
 const Signal = require("../../libincite/Signal.js");
 
@@ -20,7 +21,8 @@ const Signal = require("../../libincite/Signal.js");
  */
 class TactileDocument extends TactileElement {
 
-    #documentId
+    #documentId;
+    #dragHandler;
 
 
     constructor(options) {
@@ -49,6 +51,7 @@ class TactileDocument extends TactileElement {
         }
 
         this._elementMap.set(0, this);
+        this.#dragHandler = new DragHandler(this);
 
     }
 
@@ -86,6 +89,10 @@ class TactileDocument extends TactileElement {
 
     set id(id) {
         return
+    }
+
+    get dragHandler() {
+        return this.#dragHandler;
     }
 
     /**
@@ -244,6 +251,7 @@ class TactileDocument extends TactileElement {
         for(const renderer of this.renderers) {
             renderer.cleanup();
         }
+        this.#dragHandler.cleanup();
     }
 
     /**
@@ -259,13 +267,27 @@ class TactileDocument extends TactileElement {
      * @type Signal<(documentId: number, pointer: Pointer) => void>
      */
      documentMouseMove = new Signal("DocumentMouseMove");
-     
+
      /**
       * Triggered when the cursor moves whilst hovering over this document, or any element within this document.
       * 
       * @type Signal<(documentId: number, pointer: Pointer) => void>
       */
      documentHoverOver = new Signal("DocumentHoverOver");
+
+     /**
+      * Triggered when a pointer presses anywhere in this document.
+      * 
+      * @type Signal<(documentId: number, elementId: number, pointer: Pointer) => void>
+      */
+     documentPressed = new Signal("DocumentPressed");
+
+     /**
+      * Triggered when a pointer releases anywhere in this document.
+      * 
+      * @type Signal<(documentId: number, elementId: number, pointer: Pointer) => void>
+      */
+     documentReleased = new Signal("DocumentReleased");
 }
 
 module.exports = TactileDocument;

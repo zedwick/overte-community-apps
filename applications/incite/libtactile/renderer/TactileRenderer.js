@@ -118,7 +118,9 @@ class TactileRenderer extends BaseRenderer {
         if (!pointerEvent.isPrimaryButton) return;
         const element = this.getElementFromEntityId(entityId);
         if (!(element instanceof TactileElements.TactileElement)) return;
-        element.elementPressed.emit(element.documentId, element.id, this.pointerEventToPointer(pointerEvent));
+        const pointer = this.pointerEventToPointer(pointerEvent);
+        element.elementPressed.emit(element.documentId, element.id, pointer);
+        element.document.documentPressed.emit(element.documentId, element.id, pointer);
     }
 
     onHoverEnterEntity(entityId, pointerEvent) {
@@ -138,7 +140,9 @@ class TactileRenderer extends BaseRenderer {
 
         const element = this.getElementFromEntityId(entityId);
         if (!(element instanceof TactileElements.TactileElement)) return;
-        element.elementReleased.emit(element.documentId, element.id, this.pointerEventToPointer(pointerEvent));
+        const pointer = this.pointerEventToPointer(pointerEvent);
+        element.elementReleased.emit(element.documentId, element.id, pointer);
+        element.document.documentReleased.emit(element.documentId, element.id, pointer);
     }
 
     onScrollOnEntity(entityId, pointerEvent) {
