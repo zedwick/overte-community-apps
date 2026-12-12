@@ -768,7 +768,7 @@ class Graph {
             // inputs: node.connections.filter(item => item.out === node.id),
             // outputs: node.connections.filter(item => item.in === node.id)
             inputs: inputs,
-            output: output
+            outputs: output
         }
     }
 

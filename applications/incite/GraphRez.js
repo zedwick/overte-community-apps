@@ -51,6 +51,7 @@ class GraphRez {
         this.graph.connectionAddedEvent.connect(this.onConnectionAdded.bind(this));
         this.graph.connectionRemovedEvent.connect(this.onConnectionRemoved.bind(this));
         incite.InciteStore.graphManager.graphDeletedEvent.connect(this.onGraphDeleted.bind(this));
+        this.#document.dragHandler.dragMoveEvent.connect(this.onDragMoveEvent);
     }
 
     setNodeInputportElementToMap(nodeId, portId, elementId) {
@@ -94,6 +95,57 @@ class GraphRez {
         return portMap.get(portId);
     }
 
+    /**
+     * Update the connection visuals to reflect the current position of its end
+     * points on the visual rendering of the graph.
+     * 
+     * @param {Graph~Connection} connection - The connection to update
+     */
+    updateConnectionVisuals(connection) {
+        const portElementA = this.#document.getElement(
+                this.getNodeOutputportElementToMap(connection.in.node,
+                                                   connection.in.port));
+        const portElementB = this.#document.getElement(
+                this.getNodeInputportElementToMap(connection.out.node,
+                                                  connection.out.port));
+        const cacheA = portElementA.cache;
+        const pointA = {
+            x: cacheA.absoluteX+(cacheA.width/2),
+            y: cacheA.absoluteY+(cacheA.height/2),
+            z: 0 }
+            const cacheB = portElementB.cache;
+        const pointB = {
+            x: cacheB.absoluteX+(cacheB.width/2),
+            y: cacheB.absoluteY+(cacheB.height/2),
+            z: 0 }
+        const connectionElementId = this.#connectionElementMap.get(connection.id);
+        if (connectionElementId == undefined) {
+            // If connection visual does not exist; create
+            const connectionElement = new tactile.element.LineElement({
+                preferredWidth: Infinity, preferredHeight: Infinity,
+                linePoints: [
+                    pointA,
+                    pointB,
+                ],
+                glow: true,
+                faceCamera: true,
+                offsetZ: 0.12,
+            });
+            this.#document.addElement(connectionElement);
+            this.#connectionElementMap.set(connection.id, connectionElement.id);
+            this.#elementConnectionMap.set(connectionElement.id, connection.id);
+        } else {
+            // Update existing connection visuals
+            const connectionElement = this.#document.getElement(connectionElementId);
+            connectionElement.linePoints = [
+                pointA,
+                pointB,
+            ];
+        }
+    }
+
+    // Event Handling
+
     onNodeAdded(graphId, nodeId) {
         const onCompleteCommands = []; // We need to run some commands later, once all elements have been added to the document
         const node = this.graph.getNode(nodeId);
@@ -106,6 +158,7 @@ class GraphRez {
             spacing: 0.01,
             alpha: 1,
             zDepth: 0.1,
+            draggable: true,
         });
         nodeElement.addElement(new tactile.element.TextElement({
             text: node.type,
@@ -254,31 +307,27 @@ class GraphRez {
         onCompleteCommands.forEach(command => command());
     }
 
+    onDragMoveEvent = (documentId, elementId, pointerId) => {
+        // Get Node
+        const nodeId = this.#elementNodeMap.get(elementId);
+        if (nodeId == undefined) return;
+        const node = this.#graph.getNode(nodeId);
+        if (!node) return;
+
+        const connections = this.#graph.getConnections(node);
+
+        const connectionsArray = [... connections.inputs, ... connections.outputs];
+
+        // For each connection
+        for (const connection of connectionsArray) {
+            // update connection visuals
+            this.updateConnectionVisuals(connection);
+        }
+    }
+
     onConnectionAdded(graphId, connectionId) {
         const connection = this.graph.getConnection(connectionId);
-        const portElementA = this.#document.getElement(this.getNodeOutputportElementToMap(connection.in.node,
-                                                           connection.in.port));
-        const portElementB = this.#document.getElement(this.getNodeInputportElementToMap(connection.out.node,
-                                                          connection.out.port));
-        const pointA = { x: portElementA.cache.absoluteX+(portElementA.cache.width/2),
-            y: portElementA.cache.absoluteY+(portElementA.cache.height/2),
-            z: 0 }
-        const pointB = { x: portElementB.cache.absoluteX+(portElementB.cache.width/2),
-            y: portElementB.cache.absoluteY+(portElementB.cache.height/2),
-            z: 0 }
-        const connectionElement = new tactile.element.LineElement({
-            preferredWidth: Infinity, preferredHeight: Infinity,
-            linePoints: [
-                pointA,
-                pointB,
-            ],
-            glow: true,
-            faceCamera: true,
-            offsetZ: 0.12,
-        });
-        this.#document.addElement(connectionElement);
-        this.#connectionElementMap.set(connectionId, connectionElement.id);
-        this.#elementConnectionMap.set(connectionElement.id, connectionId);
+        this.updateConnectionVisuals(connection);
     }
 
     onConnectionRemoved(graphId, connectionId) {
@@ -495,6 +544,7 @@ class GraphRez {
      * Remove all entities from the world
      */
     cleanup() {
+        this.document.dragMoveEvent.disconnect(this.onDragMoveEvent);
         this.document.cleanup();
     }
 
