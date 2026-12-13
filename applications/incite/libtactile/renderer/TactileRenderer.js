@@ -94,14 +94,14 @@ class TactileRenderer extends BaseRenderer {
         const document = documentManager.getDocument(documentId);
         return document.getElement(elementId);
     }
-    
+
     pointerEventToPointer(pointerEvent) {
         const POINTER_TYPES = ["mouse", "leftHandController", "rightHandController"];
-        
+
         const localPointerPos = this.translateWorldCoordToDocumentCoord(pointerEvent.pos3D);
-        
+
         Logger.debug(`pos3D: ${JSON.stringify(pointerEvent.pos3D)}, pointerPos: ${JSON.stringify(localPointerPos)}`);
-        
+
         return {
             type: POINTER_TYPES[pointerEvent.id],
             pointerId: pointerEvent.id,
@@ -150,7 +150,7 @@ class TactileRenderer extends BaseRenderer {
         if (!(element instanceof TactileElements.TactileElement)) return;
         element.elementScroll.emit(element.documentId, element.id, this.pointerEventToPointer(pointerEvent));
     }
-    
+
     onMouseMoveOnEntity(entityId, pointerEvent) {
         const element = this.getElementFromEntityId(entityId);
         if (!(element instanceof TactileElements.TactileElement)) return;
@@ -158,7 +158,7 @@ class TactileRenderer extends BaseRenderer {
         element.elementMouseMove.emit(element.documentId, element.id, pointer);
         element.document.documentMouseMove.emit(element.documentId, pointer);
     }
-    
+
     onHoverOverEntity(entityId, pointerEvent) {
         const element = this.getElementFromEntityId(entityId);
         if (!(element instanceof TactileElements.TactileElement)) return;

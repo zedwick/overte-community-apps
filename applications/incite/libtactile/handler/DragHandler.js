@@ -154,6 +154,10 @@ class DragHandler {
     startDrag(elementId, pointerId) {
         // Add DragPerformance to the runway
         this.#runway[pointerId] = elementId;
+        
+        const dragElement = this.document.getElement(elementId);
+        
+        dragElement.isDragged = true;
 
         // Emit signal
         this.dragStartedEvent.emit(this.#document.id, elementId, pointerId);
@@ -166,9 +170,15 @@ class DragHandler {
      * @param {number} pointerId
      */
     stopDrag(elementId, pointerId) {
-        if (!this.#runway[pointerId]) return;
+        const dragElementId = this.#runway[pointerId];
+        if (!dragElementId) return;
         // Clear DragPerformance from the runway
         delete this.#runway[pointerId];
+        // TODO verify elementId is being dragged
+
+        const dragElement = this.document.getElement(dragElementId);
+
+        dragElement.isDragged = false;
 
         // Emit signal
         this.dragStoppedEvent.emit(this.#document.id, elementId, pointerId);
@@ -185,6 +195,35 @@ class DragHandler {
 
         // TODO Stop all existing drag events
     }
+    
+    /**
+     * Move the entity as part of the drag
+     * 
+     * @param {TactileElement} element - The element to move
+     * @param {Vec2} position - the position to move the element to
+     * @param {boolean} lifted - whether the element should be lifted forward
+     */
+    moveElement(element, position, lifted = true) {
+        // Get element bounding box for drag operation
+        const parentElement = element.parent;
+
+        // Computer future position
+        const futureBox = this.getBoxFromMiddlePosition(position,
+                                                        element.cache.width,
+                                                        element.cache.height);
+
+        // Move element to the pointer, within valid drag area
+        if (this.isBoxWithinBox(futureBox, parentElement.cache))  {
+            // Alter position
+            element.cache.x = futureBox.x;
+            element.cache.y = futureBox.y;
+            // Invalidate to trigger a rerender
+            element.valid = false;
+
+            return true;
+        }
+        return false;
+    }
 
     // Event handling
 
@@ -199,20 +238,7 @@ class DragHandler {
         // Get element in drag
         const dragElement = this.document.getElement(currentDragTargetId);
 
-        // Get element bounding box for drag operation
-        const parentElement = dragElement.parent;
-
-        // Computer future position
-        const futureBox = this.getBoxFromMiddlePosition(pointer.pos2D, dragElement.cache.width, dragElement.cache.height);
-
-        // Move element to the pointer, within valid drag area
-        if (this.isBoxWithinBox(futureBox, parentElement.cache))  {
-            // Alter position
-            dragElement.cache.x = futureBox.x;
-            dragElement.cache.y = futureBox.y;
-            // Invalidate to trigger a rerender
-            dragElement.valid = false;
-
+        if (this.moveElement(dragElement, pointer.pos2D, true)) {
             // emit drag event
             this.dragMoveEvent.emit(documentId, dragElement.id, pointer.id);
         }
@@ -230,7 +256,9 @@ class DragHandler {
      */
     onDocumentReleased = (documentId, elementId, pointer) => {
         Logger.info(`onDocumentReleased ${documentId}, ${elementId}, ${JSON.stringify(pointer)}`);
-        this.stopDrag(elementId, pointer.id);
+        const currentDragTargetId = this.#runway[pointer.id];
+        if (!currentDragTargetId) return false;
+        this.stopDrag(currentDragTargetId, pointer.id);
     }
 
 

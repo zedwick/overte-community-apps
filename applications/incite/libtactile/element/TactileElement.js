@@ -55,6 +55,8 @@ const Signal = require("../../libincite/Signal.js");
  * @property {Array<TactileElement>} visibleElements - The elements which are marked as visible
  * @property {Array<TactileElement>} validElements - The elements which are marked as valid
  * @property {Array<TactileElement>} placedElements - The elements which have already been assigned coordinates
+ * @property {Vec2} position - The current position of this element
+ * @property {boolean} isDragged - Whether this element is currently being dragged by a pointer; used to affect rendering
  */
 class TactileElement {
 
@@ -70,6 +72,7 @@ class TactileElement {
     #preferredHeight
     #tactileStore
     #valid
+    #isDragged
 
     constructor(options = {}) {
         Logger.debug("TactileElement constructor");
@@ -145,7 +148,7 @@ class TactileElement {
     }
 
     get absoluteZ() {
-        let z = this.offsetZ+(this.zDepth/2);
+        let z = this.offsetZ+(this.zDepth/2)+(this.isDragged?0.05:0); // TODO configurable drag offset
         if (this.parent) z += this.parent.absoluteZ + (this.parent.zDepth/2);
         return z;
     }
@@ -278,6 +281,23 @@ class TactileElement {
     get placedElements() {
         return this.elements.filter(element => element.isPlaced);
     };
+
+    get position() {
+        return {
+            x: this.cache.x,
+            y: this.cache.y
+        }
+    }
+
+    get isDragged() {
+        return this.#isDragged;
+    }
+
+    set isDragged(bool) {
+        this.#isDragged = bool;
+
+        this.valid = false;
+    }
 
     /**
      * Propogate element validation notification up through the tree

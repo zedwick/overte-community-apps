@@ -52,6 +52,7 @@ class GraphRez {
         this.graph.connectionRemovedEvent.connect(this.onConnectionRemoved.bind(this));
         incite.InciteStore.graphManager.graphDeletedEvent.connect(this.onGraphDeleted.bind(this));
         this.#document.dragHandler.dragMoveEvent.connect(this.onDragMoveEvent);
+        this.#document.dragHandler.dragStoppedEvent.connect(this.onDragStoppedEvent);
     }
 
     setNodeInputportElementToMap(nodeId, portId, elementId) {
@@ -112,12 +113,12 @@ class GraphRez {
         const pointA = {
             x: cacheA.absoluteX+(cacheA.width/2),
             y: cacheA.absoluteY+(cacheA.height/2),
-            z: 0 }
+            z: portElementA.absoluteZ+(portElementA.zDepth/2) }
             const cacheB = portElementB.cache;
         const pointB = {
             x: cacheB.absoluteX+(cacheB.width/2),
             y: cacheB.absoluteY+(cacheB.height/2),
-            z: 0 }
+            z: portElementB.absoluteZ+(portElementB.zDepth/2) }
         const connectionElementId = this.#connectionElementMap.get(connection.id);
         if (connectionElementId == undefined) {
             // If connection visual does not exist; create
@@ -129,7 +130,7 @@ class GraphRez {
                 ],
                 glow: true,
                 faceCamera: true,
-                offsetZ: 0.12,
+                offsetZ: 0,
             });
             this.#document.addElement(connectionElement);
             this.#connectionElementMap.set(connection.id, connectionElement.id);
@@ -309,6 +310,23 @@ class GraphRez {
 
     onDragMoveEvent = (documentId, elementId, pointerId) => {
         // Get Node
+        const nodeId = this.#elementNodeMap.get(elementId);
+        if (nodeId == undefined) return;
+        const node = this.#graph.getNode(nodeId);
+        if (!node) return;
+
+        const connections = this.#graph.getConnections(node);
+
+        const connectionsArray = [... connections.inputs, ... connections.outputs];
+
+        // For each connection
+        for (const connection of connectionsArray) {
+            // update connection visuals
+            this.updateConnectionVisuals(connection);
+        }
+    }
+
+    onDragStoppedEvent = (documentId, elementId, pointerId) => {
         const nodeId = this.#elementNodeMap.get(elementId);
         if (nodeId == undefined) return;
         const node = this.#graph.getNode(nodeId);
@@ -545,6 +563,7 @@ class GraphRez {
      */
     cleanup() {
         this.document.dragMoveEvent.disconnect(this.onDragMoveEvent);
+        this.document.dragStoppedEvent.disconnect(this.onDragStoppedEvent);
         this.document.cleanup();
     }
 
