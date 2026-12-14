@@ -142,9 +142,13 @@ class TactileElement {
     get document() {
         return this.#tactileStore.documentManager.getDocument(this.documentId);
     }
-    
+
     get draggable() {
         return this.#draggable;
+    }
+
+    set draggable(bool) {
+        this.#draggable = bool;
     }
 
     get absoluteZ() {

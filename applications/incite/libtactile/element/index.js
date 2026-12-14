@@ -12,6 +12,7 @@ const GridLayout = require('./GridLayout.js');
 const Layout = require('./Layout.js');
 const LineElement = require('./LineElement.js');
 const RowLayout = require('./RowLayout.js');
+const SliderElement = require('./SliderElement.js');
 const TactileDocument = require('./TactileDocument.js');
 const TactileElement = require('./TactileElement.js');
 const TextElement = require('./TextElement.js');
@@ -25,6 +26,7 @@ module.exports = {
     Layout,
     LineElement,
     RowLayout,
+    SliderElement,
     TactileDocument,
     TactileElement,
     TextElement,
