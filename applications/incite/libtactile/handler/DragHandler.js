@@ -212,11 +212,18 @@ class DragHandler {
                                                         element.cache.width,
                                                         element.cache.height);
 
+        const containerBox = {
+            x: parentElement.cache.absoluteX,
+            y: parentElement.cache.absoluteY,
+            width: parentElement.cache.width,
+            height: parentElement.cache.height,
+        };
+
         // Move element to the pointer, within valid drag area
-        if (this.isBoxWithinBox(futureBox, parentElement.cache))  {
+        if (this.isBoxWithinBox(futureBox, containerBox)) {
             // Alter position
-            element.cache.x = futureBox.x;
-            element.cache.y = futureBox.y;
+            element.cache.x = futureBox.x - containerBox.x;
+            element.cache.y = futureBox.y - containerBox.y;
             // Invalidate to trigger a rerender
             element.valid = false;
 
