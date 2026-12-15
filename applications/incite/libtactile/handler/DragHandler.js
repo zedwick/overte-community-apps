@@ -262,7 +262,6 @@ class DragHandler {
      * Respond to pointer releases
      */
     onDocumentReleased = (documentId, elementId, pointer) => {
-        Logger.info(`onDocumentReleased ${documentId}, ${elementId}, ${JSON.stringify(pointer)}`);
         const currentDragTargetId = this.#runway[pointer.id];
         if (!currentDragTargetId) return false;
         this.stopDrag(currentDragTargetId, pointer.id);
